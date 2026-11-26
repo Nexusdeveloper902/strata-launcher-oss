@@ -322,7 +322,13 @@ fun HomeHeader(
                     .testTag(HomeTestTags.DATE)
             val dateStyle = Strata.typography.label.copy(fontSize = clock.dateSizeSp.sp, fontWeight = FontWeight.Normal)
             if (clock.visible && clock.style == ClockStyle.COUNTDOWN_BOARD) {
-                StatusLine(text = date, style = dateStyle, locale = locale, modifier = dateModifier)
+                StatusLine(
+                    text = date,
+                    style = dateStyle,
+                    locale = locale,
+                    textAlign = textAlignOf(clock.alignment),
+                    modifier = dateModifier,
+                )
             } else {
                 Text(
                     text = date,
@@ -411,9 +417,9 @@ private fun Clock(
         }
 
         ClockStyle.SEGMENTED, ClockStyle.COUNTDOWN_BOARD -> {
-            val cells = SevenSegment.cells(segmentText(text))
+            val cells = segmentText(text)?.let(SevenSegment::cells)
             if (cells == null) {
-                // Digits the display cannot draw: the plain one-line time.
+                // Locale text or digits the display cannot draw: the plain one-line time.
                 Text(text = text.full, style = base, color = colors.textPrimary, maxLines = 1, modifier = modifier)
             } else {
                 SegmentedClock(
@@ -429,9 +435,15 @@ private fun Clock(
     }
 }
 
-/** The display string of the segmented styles: the locale's hour, minute and second fields, colons between. */
-internal fun segmentText(text: ClockText): String =
-    listOfNotNull(text.hours, text.minutes, text.seconds).joinToString(":")
+/**
+ * The display string of the segmented styles: the locale's hour, minute and second fields, colons between. Null when
+ * the locale writes the time with more than digits and separators (fr-CA `21 h 05`, bg `21:05 ч.`): a segment display
+ * would drop that text, so the clock falls back to the plain time.
+ */
+internal fun segmentText(text: ClockText): String? {
+    if (!text.time.all { Character.isDigit(it) || it in SEGMENT_SEPARATORS }) return null
+    return listOfNotNull(text.hours, text.minutes, text.seconds).joinToString(":")
+}
 
 /**
  * `segmented` / `countdownBoard` (VISUAL_SPEC §9.4): seven-segment digits 0.72 × `clock.sizeSp` tall in `textPrimary`,
@@ -500,18 +512,21 @@ private fun StatusLine(
     text: String,
     style: TextStyle,
     locale: Locale,
+    textAlign: TextAlign,
     modifier: Modifier,
 ) {
     val colors = Strata.colors
     val lamp = with(LocalDensity.current) { (style.fontSize * LAMP_SCALE).toDp() }
-    Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically) {
+    // TalkBack reads the date in its own case; the upper case is only the look.
+    Row(modifier = modifier.semantics { contentDescription = text }, verticalAlignment = Alignment.CenterVertically) {
         Canvas(modifier = Modifier.size(lamp)) { drawCircle(colors.accent) }
+        // Wraps rather than clips: a long date at a large font scale takes a second line (NFR-A11Y-02).
         Text(
             text = text.uppercase(locale),
             style = style.copy(letterSpacing = STATUS_TRACKING.em, fontWeight = FontWeight.Medium),
             color = colors.textSecondary,
-            maxLines = 1,
-            modifier = Modifier.padding(start = lamp),
+            textAlign = textAlign,
+            modifier = Modifier.weight(1f, fill = false).padding(start = lamp),
         )
     }
 }
@@ -800,6 +815,7 @@ private const val DEG_PER_HOUR = 30f
 private const val DEG_PER_MINUTE = 6f
 private const val DEFAULT_DATE_PATTERN = "EEEE d MMMM"
 private const val SEGMENT_HEIGHT = 0.72f
+private const val SEGMENT_SEPARATORS = ":."
 private const val GHOST_ALPHA = 0.1f
 private const val PREFIX_TRACKING = 0.06f
 private const val PREFIX_GAP = 0.16f

@@ -814,16 +814,18 @@ is added; the set is packaging next to the preset file:
 - `assets/themes/images/<sha256>.webp`: the images, WebP, ≤ 16 MiB each, content-addressed like
   the image store (§11.1).
 - The build checks every list and image and fails on any problem: each list has its preset, each
-  line is well formed and unique, each listed image exists, is WebP, is within the cap and hashes to
-  its name, a preset's own image comes first, and no image is unlisted (T-THEME-60).
+  line is well formed and unique, each list fits the 16 KiB the app reads, each listed image exists,
+  is WebP, is within the cap and hashes to its name, a preset's own `wallpaper.image` ships and comes
+  first in its list, and no image is unlisted (T-THEME-60).
 
 Behaviour:
 - Preset images count as present for every theme (reference check, §8.1 stage 6): the resolver and
   the hand-off read the image store first, then the preset images, always verifying the hash. A
   user copy of a preset (§11.3, `basedOn`) therefore keeps its wallpaper, and a bundle export of
   it includes the image (§10.3).
-- The wallpaper offer after applying a theme (§4.3, FR-THEME-34) lists the set of the preset the
-  theme is, or is `basedOn`, when that set is not empty; otherwise the theme's own image. With
+- The wallpaper offer after applying a theme (§4.3, FR-THEME-34) lists the theme's own image
+  (labelled with its name) when it is not already in the set, then the set of the preset the theme
+  is, or is `basedOn`. With
   more than one image it is a picker (thumbnails with labels, "Not now"); picking one hands that
   image to the system exactly as §4.3 describes. A preset with a set also gets **Set wallpaper…**
   in its library menu, which opens the picker without applying the theme. Nothing is set silently

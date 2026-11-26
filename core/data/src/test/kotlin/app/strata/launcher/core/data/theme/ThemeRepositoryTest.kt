@@ -168,6 +168,18 @@ class ThemeRepositoryTest {
         assertThat(assets.names()).containsExactlyElementsIn(ThemeFixtures.BUILT_IN_NAMES).inOrder()
         for (name in ThemeFixtures.BUILT_IN_NAMES) assertThat(assets.read(name)).isEqualTo(ThemeFixtures.builtIn(name))
         for (name in ThemeFixtures.SAMPLE_NAMES) assertThat(assets.read(name)).isEqualTo(ThemeFixtures.sample(name))
+        // The fixture really lists the overlay's presets when the overlay exists (an empty list would skip them).
+        val overlayDir =
+            listOf(File("../../themes-private/presets"), File("themes-private/presets")).firstOrNull {
+                it.isDirectory
+            }
+        val onDisk =
+            overlayDir
+                ?.list()
+                ?.filter { it.endsWith(".strata-theme.json") }
+                ?.sorted()
+                .orEmpty()
+        assertThat(ThemeFixtures.OVERLAY_NAMES).containsExactlyElementsIn(onDisk).inOrder()
     }
 
     /**

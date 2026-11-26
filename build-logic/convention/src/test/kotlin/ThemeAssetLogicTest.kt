@@ -64,4 +64,16 @@ class ThemeAssetLogicTest {
         val p = ThemeAssetLogic.problems(mapOf("y.wallpapers.txt" to "$shaA A\n"), mapOf("$shaA.webp" to a))
         assertThat(p.first()).contains("no preset y.strata-theme.json")
     }
+
+    @Test
+    fun `a preset image that is neither listed nor shipped fails`() {
+        val p = ThemeAssetLogic.problems(mapOf("x.strata-theme.json" to preset), emptyMap())
+        assertThat(p.single()).contains("neither shipped nor listed")
+    }
+
+    @Test
+    fun `a list over 16 KiB fails`() {
+        val padding = "# " + "x".repeat(ThemeAssetLogic.MAX_LIST_BYTES) + "\n"
+        assertThat(problems(padding + "$shaA First\n$shaB Second\n").single()).contains("more than")
+    }
 }

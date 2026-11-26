@@ -63,7 +63,10 @@ where Actions minutes are free.
   `:core:data` adds its presets and images to `assets/themes/` (checked by `SyncThemeAssets`, T-THEME-60), the test
   fixtures list its presets (`ThemeFixtures.OVERLAY_NAMES`) so the asset, contrast and per-preset tests cover them, and
   `:app` compiles `preview/` into the unit tests. Without it (the mirror) the assets are the public samples alone.
-  The sync also refuses any image blob that was ever in an overlay, wherever it appears in the filtered history.
+  The sync refuses any binary blob that was ever in an overlay (git's NUL test, whatever the name or extension), wherever
+  it appears in the filtered history, and requires every overlay binary to be a content-named preset image
+  (`themes-private/images/<sha256>.webp`). A re-encoded copy is a different blob; only the canaries (the image hashes)
+  catch it where a name or list carries the hash. The extra canary strings are matched ignoring case.
 - `tools/mirror/sync-public.sh <branch>...` (needs `pip install git-filter-repo`) filters and
   pushes branches, and always brings the mirror's `main` up to date too (a mirror PR's CI tests the
   branch merged into the *mirror's* `main`). The filter is deterministic, so syncs are

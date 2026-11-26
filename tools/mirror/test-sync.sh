@@ -16,8 +16,10 @@ unset STRATA_MIRROR_CANARIES 2>/dev/null || true
 
 overlay=platform/icons/glyphs-private
 themes=themes-private
-# An invented preset image: its content hash is a canary of the theme overlay.
-img_sha=0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+# An invented preset image (a WebP header and bytes): named by its SHA-256, which is also a theme-overlay canary.
+img_bytes='RIFF\000\000\000\000WEBPsecretpixels'
+if command -v sha256sum >/dev/null 2>&1; then hash256() { sha256sum | cut -c1-64; }; else hash256() { shasum -a 256 | cut -c1-64; }; fi
+img_sha=$(printf "$img_bytes" | hash256)
 fails=0
 n=0
 
@@ -41,7 +43,7 @@ git add -A && git commit -q -m "add overlay"
 mkdir -p "$themes/presets" "$themes/images"
 printf '{"name":"Secretpreset"}\n' >"$themes/presets/x.strata-theme.json"
 printf '%s Picture\n' "$img_sha" >"$themes/presets/x.wallpapers.txt"
-printf 'RIFF\000\000\000\000WEBPsecretpixels' >"$themes/images/$img_sha.webp"
+printf "$img_bytes" >"$themes/images/$img_sha.webp"
 printf '# theme canaries\nSecretpreset\n%s\n' "$img_sha" >"$themes/canaries.txt"
 git add -A && git commit -q -m "add theme overlay"
 git checkout -q main
@@ -62,6 +64,16 @@ leak leak-message "mention com.example.hiddenalpha in the message" sh -c 'echo y
 leak leak-theme-text "public doc" sh -c 'echo "the Secretpreset look" >docs/theme.txt'
 leak leak-theme-image "copy a picture" sh -c 'mkdir -p app/assets && cp "$0"/images/*.webp app/assets/' "$themes"
 leak leak-theme-renamed "add a picture" sh -c 'mkdir -p app/assets && cp "$0"/images/*.webp app/assets/pic.webp' "$themes"
+leak leak-theme-spaced "add a picture" sh -c 'mkdir -p app/assets && cp "$0"/images/*.webp "app/assets/my pic.gif"' "$themes"
+leak leak-theme-case "public doc" sh -c 'echo "the SECRETPRESET look" >docs/case.txt'
+git checkout -q -b theme-gif overlay
+printf 'GIF89a\001\000\001\000\000\000\000' >"$themes/images/spinner.gif"
+git add -A && git commit -q -m "add a picture"
+git checkout -q main
+git checkout -q -b theme-spaced-name overlay
+printf "$img_bytes" >"$themes/images/my picture.webp"
+git add -A && git commit -q -m "add a picture"
+git checkout -q main
 git checkout -q -b comments-only main
 mkdir -p "$overlay"
 printf '# only comments\n\n   # still nothing\n' >"$overlay/canaries.txt"
@@ -116,6 +128,10 @@ expect refuse "canary file with only comments" comments-only
 expect refuse "theme canary in a public file" leak-theme-text
 expect refuse "preset image copied outside the overlay" leak-theme-image
 expect refuse "preset image copied under another name" leak-theme-renamed
+expect refuse "preset image copied as a .gif with a space in its name" leak-theme-spaced
+expect refuse "theme canary in another case" leak-theme-case
+expect refuse "a .gif binary inside the theme overlay" theme-gif
+expect refuse "an overlay image with a space in its name" theme-spaced-name
 expect refuse "theme overlay without a usable canary list" theme-comments-only
 expect refuse "theme canary after the overlay was removed" theme-removed
 

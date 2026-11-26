@@ -22,4 +22,5 @@ Owner request 2026-11-25. Both are generic engine features (Proposed); the publi
 
 ## Tests
 `SevenSegmentTest`, `SegmentedClockTest` (16 cases), `ThemeAssetLogicTest`, `PresetWallpaperTest`,
-`PresetWallpaperPickerTest`; `tools/mirror/test-sync.sh` covers the second overlay (12 cases).
+`PresetWallpaperPickerTest`; `BoardClockLargeTextTest`, `SegmentTextTest`; `tools/mirror/test-sync.sh` covers the second overlay, binary blobs
+whatever their name, spaced names and case-insensitive canaries (16 cases).

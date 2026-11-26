@@ -14,7 +14,7 @@ val syncSampleThemes by tasks.registering(Sync::class) {
 
 // Presets of the private overlay (CONTRIBUTING "Public mirror and CI"), when present, as `themes/overlay/`: the tests
 // over the APK's `assets/themes/` expect the samples plus these. Without the overlay the directory is empty.
-val overlayFixtures = layout.buildDirectory.dir("generated/fixtures/themes/overlay")
+val overlayFixtures = layout.buildDirectory.dir("generated/fixturesOverlay/themes/overlay")
 val syncOverlayThemes by tasks.registering(Sync::class) {
     from(rootProject.layout.projectDirectory.dir("themes-private/presets")) { include("*.strata-theme.json") }
     into(overlayFixtures)
@@ -35,6 +35,6 @@ val syncOverlayThemes by tasks.registering(Sync::class) {
 
 sourceSets.main {
     resources.srcDir(syncSampleThemes.map { it.destinationDir.parentFile.parentFile })
+    // Its own resource root (`generated/fixturesOverlay`), registered through the task so the dependency is explicit.
+    resources.srcDir(syncOverlayThemes.map { it.destinationDir.parentFile.parentFile })
 }
-
-tasks.named("processResources") { dependsOn(syncOverlayThemes) }

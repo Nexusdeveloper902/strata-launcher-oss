@@ -20,6 +20,9 @@ object ThemeAssetLogic {
     const val LIST_SUFFIX = ".wallpapers.txt"
     const val MAX_IMAGE_BYTES = 16 * 1024 * 1024
     const val MAX_LABEL = 64
+
+    /** The runtime reads at most this much of a list (`AssetBuiltInThemeSource`); a longer list would be cut. */
+    const val MAX_LIST_BYTES = 16 * 1024
     private val LINE = Regex("^([0-9a-f]{64}) (\\S.{0,${MAX_LABEL - 1}})$")
     private val IMAGE_NAME = Regex("^([0-9a-f]{64})\\.webp$")
     private val THEME_IMAGE = Regex("\"image\"\\s*:\\s*\\{[^}]*\"sha256\"\\s*:\\s*\"([0-9a-fA-F]{64})\"")
@@ -64,7 +67,8 @@ object ThemeAssetLogic {
     /**
      * All problems of a preset set: [themes] are the preset files and lists by name, [images] the image files. Each list
      * needs its preset; each listed image must exist, be a WebP within the size cap, and hash to its name; a preset's
-     * own `wallpaper.image`, when shipped, must be the first line of its list; and no image may be left unlisted.
+     * own `wallpaper.image` must be shipped and be the first line of its list; a list fits the 16 KiB the app reads;
+     * and no image may be left unlisted.
      */
     fun problems(
         themes: Map<String, String>,
@@ -74,6 +78,8 @@ object ThemeAssetLogic {
         val listed = hashSetOf<String>()
         for ((name, text) in themes.filterKeys { it.endsWith(LIST_SUFFIX) }.toSortedMap()) {
             val preset = name.removeSuffix(LIST_SUFFIX) + THEME_SUFFIX
+            val size = text.toByteArray(Charsets.UTF_8).size
+            if (size > MAX_LIST_BYTES) problems += "$name: $size bytes, more than the $MAX_LIST_BYTES the app reads"
             val (entries, lineProblems) = parseList(text)
             problems += lineProblems.map { "$name: $it" }
             val json = themes[preset]
@@ -98,8 +104,16 @@ object ThemeAssetLogic {
         }
         for ((name, json) in themes.filterKeys { it.endsWith(THEME_SUFFIX) }.toSortedMap()) {
             val own = themeImage(json) ?: continue
-            if (own !in listed && "$own.webp" in images) {
-                problems += "$name: wallpaper.image $own is shipped but not in a wallpaper list"
+            val hasList = name.removeSuffix(THEME_SUFFIX) + LIST_SUFFIX in themes
+            when {
+                own !in listed && "$own.webp" in images -> {
+                    problems += "$name: wallpaper.image $own is shipped but not in a wallpaper list"
+                }
+
+                !hasList && "$own.webp" !in images -> {
+                    problems +=
+                        "$name: wallpaper.image $own is neither shipped nor listed (a built-in preset's image must ship)"
+                }
             }
         }
         for (name in images.keys.sorted()) {

@@ -98,6 +98,28 @@ class PresetWallpaperTest {
     }
 
     @Test
+    fun tTheme61_aCopyWithItsOwnPictureOffersItFirst() {
+        val own = BundleFixtures.webpHeader(99, 99)
+        val ownSha = BundleCodec.sha256(own)
+        files.write("images/$ownSha.webp", own)
+        val copyId = "c0b1c0b1-0000-4000-8000-000000000003"
+        library.save(
+            json(
+                """{"schemaVersion":1,"id":"$copyId","name":"Mine","basedOn":"$presetId",""" +
+                    """"wallpaper":{"show":true,"image":{"sha256":"$ownSha"}}}""",
+            ),
+        )
+        assertThat(library.wallpaperChoices(copyId))
+            .containsExactlyElementsIn(listOf(PresetWallpaper(ownSha, "Mine")) + set)
+            .inOrder()
+        assertThat(library.wallpaperImage(copyId, ownSha)!!.bytes).isEqualTo(own)
+        assertThat(library.wallpaperImage(copyId, shas[1])!!.bytes).isEqualTo(images[1])
+        // A copy that keeps a picture of the set lists the set once.
+        val keep = library.duplicate(presetId, "c0b1c0b1-0000-4000-8000-000000000004")!!
+        assertThat(library.wallpaperChoices(keep)).containsExactlyElementsIn(set).inOrder()
+    }
+
+    @Test
     fun tTheme61_aStoredThemeOffersItsOwnImageNamedAfterIt() {
         files.write("images/${shas[1]}.webp", images[1])
         val id = "0ae0ae0a-0000-4000-8000-000000000002"

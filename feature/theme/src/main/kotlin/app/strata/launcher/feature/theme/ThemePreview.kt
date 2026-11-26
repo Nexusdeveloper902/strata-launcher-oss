@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -26,12 +27,14 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.strata.launcher.core.theme.contrast.ContrastPair
@@ -160,25 +163,28 @@ private fun PreviewHeader(theme: ResolvedTheme) {
 
             ClockStyle.SEGMENTED, ClockStyle.COUNTDOWN_BOARD -> {
                 Box(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
-                    Row(
-                        modifier = Modifier.align(alignmentOf(c.alignment)),
-                        verticalAlignment = Alignment.Bottom,
-                    ) {
-                        if (c.style == ClockStyle.COUNTDOWN_BOARD) {
-                            Text(
-                                SevenSegment.BOARD_PREFIX,
-                                color = colors.textSecondary,
-                                fontSize = size * 0.3f,
-                                fontWeight = FontWeight.Medium,
-                                modifier = Modifier.align(Alignment.Top).padding(end = 6.dp),
+                    // Digits are never mirrored (VISUAL_SPEC §8.5): the row runs left to right like home's.
+                    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                        Row(
+                            modifier = Modifier.align(alignmentOf(c.alignment)),
+                            verticalAlignment = Alignment.Bottom,
+                        ) {
+                            if (c.style == ClockStyle.COUNTDOWN_BOARD) {
+                                Text(
+                                    SevenSegment.BOARD_PREFIX,
+                                    color = colors.textSecondary,
+                                    fontSize = size * 0.3f,
+                                    fontWeight = FontWeight.Medium,
+                                    modifier = Modifier.align(Alignment.Top).padding(end = 6.dp),
+                                )
+                            }
+                            SegmentedDigits(
+                                cells = SevenSegment.cells(h).orEmpty(),
+                                height = (c.sizeSp * theme.typography.scale * 0.72f).dp,
+                                lit = colors.textPrimary,
+                                ghost = colors.textPrimary.copy(alpha = 0.1f),
                             )
                         }
-                        SegmentedDigits(
-                            cells = SevenSegment.cells(h).orEmpty(),
-                            height = (c.sizeSp * theme.typography.scale * 0.72f).dp,
-                            lit = colors.textPrimary,
-                            ghost = colors.textPrimary.copy(alpha = 0.1f),
-                        )
                     }
                 }
             }

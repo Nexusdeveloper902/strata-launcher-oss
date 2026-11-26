@@ -24,10 +24,11 @@
 #   (from the latest commit of the branch's history that has that overlay):
 #     * every package of the overlay's index.txt (matched as whole words), minus the
 #       reviewed allowlist ALLOW below;
-#     * the extra fixed strings of the overlay's canaries.txt (matched anywhere);
-#     * the fixed strings of the file named by STRATA_MIRROR_CANARIES, if set.
-# - no image file (.webp, .png, .jpg) that was ever in an overlay may remain in any
-#   filtered commit under any path or name (its blob is matched, not its name);
+#     * the extra fixed strings of the overlay's canaries.txt (matched anywhere, ignoring case);
+#     * the fixed strings of the file named by STRATA_MIRROR_CANARIES, if set (ignoring case).
+# - no binary file that was ever in an overlay may remain in any filtered commit under
+#   any path or name (its blob is matched, not its name or extension), and every
+#   overlay binary must be a content-named preset image, themes-private/images/<sha256>.webp;
 # - A synced branch that has (or had) an overlay must carry a usable canary list for
 #   that overlay (index.txt or canaries.txt), and the merged list must not be empty;
 #   otherwise the sync refuses to run.
@@ -151,11 +152,38 @@ if [ -n "$overlay_seen" ] && [ "$n" -eq 0 ]; then
   die "the synced branches have a private overlay but the canary list is empty"
 fi
 
-# Every image blob that was ever in an overlay on the synced branches (post-images of their changes).
+# Every binary blob (a NUL in its first 8000 bytes, git's own test) that was ever in an overlay on the synced
+# branches, whatever its name or extension. Rule: an overlay binary is a preset image named by its content,
+# themes-private/images/<sha256>.webp (a WebP whose SHA-256 is its name). A re-encoded or edited copy of an image is
+# a different blob: only the canaries (the image hashes) can catch it, and only where its name or a list names it.
 media="$work/overlay-media"
+changes="$work/overlay-changes"
+: >"$media"
+# -z: each change is ":<modes> <old> <new> <status>" NUL "<path>" NUL, so paths may hold spaces; a newline in a path
+# breaks the pairing, which the meta check below turns into a refusal.
 # shellcheck disable=SC2086
-git log --format= --raw --no-abbrev --no-renames "$@" -- $OVERLAYS |
-  awk '{ print $4, $6 }' | grep -iE '[.](webp|png|jpe?g)$' | awk '$1 !~ /^0+$/ { print $1 }' | sort -u >"$media"
+git log --format= --raw -z --no-abbrev --no-renames "$@" -- $OVERLAYS | tr '\000' '\n' |
+  awk 'BEGIN { want = 0 }
+    want { print oid "\t" $0; want = 0; next }
+    /^$/ { next }
+    /^:/ { split($0, f, " "); oid = f[4]; want = 1; next }
+    { print "BAD\t" $0 }' >"$changes"
+if grep -q "^BAD" "$changes"; then die "unreadable overlay history (a path with a newline?)"; fi
+sha256() { if command -v sha256sum >/dev/null 2>&1; then sha256sum | cut -c1-64; else shasum -a 256 | cut -c1-64; fi; }
+while IFS="$(printf '\t')" read -r oid path; do
+  case "$oid" in *[!0]*) ;; *) continue ;; esac # a deletion
+  nul=$(git cat-file blob "$oid" | head -c 8000 | tr -dc '\000' | wc -c)
+  [ "$nul" -gt 0 ] || continue
+  echo "$oid" >>"$media"
+  name="${path##*/}"
+  case "$path" in
+    themes-private/images/*.webp) ;;
+    *) die "overlay binary '$path' is not a preset image (themes-private/images/<sha256>.webp)" ;;
+  esac
+  [ "$(git cat-file blob "$oid" | sha256)" = "${name%.webp}" ] || die "overlay image '$path' is not named by its SHA-256"
+  [ "$(git cat-file blob "$oid" | head -c 4)" = RIFF ] || die "overlay image '$path' is not a WebP file"
+done <"$changes"
+sort -u -o "$media" "$media"
 
 args=""
 for p in $STRIP; do args="$args --path $p"; done
@@ -167,7 +195,7 @@ git filter-repo --force --invert-paths $args --refs $(printf 'refs/heads/%s ' "$
 scan_file() {
   for list in "$pkgs" "$extra"; do
     [ -s "$list" ] || continue
-    w=""
+    w="-i"
     [ "$list" = "$pkgs" ] && w="-w"
     status=0
     # shellcheck disable=SC2086
@@ -190,7 +218,7 @@ scan_file "$paths" || die "a canary string is present in a file path"
 if [ -s "$media" ]; then
   git rev-list --objects "$@" | awk '{ print $1 }' | sort -u >"$work/objects"
   if [ -n "$(comm -12 "$media" "$work/objects")" ]; then
-    die "a private overlay image is still present in a filtered commit"
+    die "a private overlay binary is still present in a filtered commit"
   fi
 fi
 
@@ -204,7 +232,7 @@ revs="$work/revs"
 git rev-list "$@" >"$revs"
 for list in "$pkgs" "$extra"; do
   [ -s "$list" ] || continue
-  w=""
+  w="-i"
   [ "$list" = "$pkgs" ] && w="-w"
   hits="$work/hits"
   # Each batch prints MATCH on a hit and fails on any git grep error (status other than 0 or 1).
@@ -215,7 +243,7 @@ for list in "$pkgs" "$extra"; do
   if [ -s "$hits" ]; then die "a canary string is still present in a filtered commit"; fi
 done
 
-echo "sync-public: verified: no stripped path, none of $(wc -l <"$media") overlay images, and none of $n canaries" \
+echo "sync-public: verified: no stripped path, none of $(wc -l <"$media") overlay binaries, and none of $n canaries" \
   "($n_pkgs packages, $n_extra strings) in paths, file contents (binary included), messages, identities or ref names" >&2
 
 if [ -n "$dry_run" ]; then

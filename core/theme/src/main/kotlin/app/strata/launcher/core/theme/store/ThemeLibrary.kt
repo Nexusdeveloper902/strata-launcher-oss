@@ -537,13 +537,36 @@ class ThemeLibrary(
      * labelled with the theme's name; else none.
      */
     fun wallpaperChoices(id: String): List<PresetWallpaper> {
+        // The picker asks once per image (thumbnails, hand-off): reuse the answer while the theme file is unchanged.
+        val raw = rawBytes(id)
+        choicesCache[id.lowercase()]?.let { (bytes, choices) ->
+            if (raw != null &&
+                bytes.contentEquals(raw)
+            ) {
+                return choices
+            }
+        }
         val parsed = (loadTheme(id) as? Outcome.Ok)?.value ?: return emptyList()
         val preset = builtInName(id) ?: parsed.document.basedOn?.let(::builtInName)
         val set = preset?.let { safeWallpapers(it) }.orEmpty()
-        if (set.isNotEmpty()) return set
-        val own = storedImage(parsed) ?: return emptyList()
-        return listOf(PresetWallpaper(own.sha256, parsed.document.name))
+        // The theme's own image comes first when it is not one of the set (a copy of a preset given another picture).
+        val ownSha =
+            parsed.document.wallpaper.image
+                ?.sha256
+        val own =
+            ownSha
+                ?.takeIf { sha -> set.none { it.sha256 == sha } && hasImage(sha) }
+                ?.let { PresetWallpaper(it, parsed.document.name) }
+        val choices = listOfNotNull(own) + set
+        if (raw != null) choicesCache[id.lowercase()] = raw to choices
+        return choices
     }
+
+    /** Whether the image store or the built-in preset images hold [sha] (the bytes are verified when read). */
+    private fun hasImage(sha: String): Boolean = "$sha.$IMAGE_EXT" in safeList(IMAGES_DIR) || sha in builtInImageNames()
+
+    /** [wallpaperChoices] by theme id, with the theme file bytes they were computed from. */
+    private val choicesCache = HashMap<String, Pair<ByteArray, List<PresetWallpaper>>>()
 
     /** One of [wallpaperChoices] by hash, verified against it; null for any other hash or an unreadable image. */
     fun wallpaperImage(
@@ -566,6 +589,7 @@ class ThemeLibrary(
     private fun presetHasWallpapers(preset: String): Boolean =
         presetWallpaperFlags.getOrPut(preset) { safeWallpapers(preset).isNotEmpty() }
 
+    /** Plain maps are enough here: the repository serialises every library call on one dispatcher (class doc). */
     private val presetWallpaperFlags = HashMap<String, Boolean>()
 
     private fun safeWallpapers(preset: String): List<PresetWallpaper> =
