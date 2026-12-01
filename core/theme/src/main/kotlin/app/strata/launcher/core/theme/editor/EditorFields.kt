@@ -166,6 +166,7 @@ object EditorFields {
                     f(toggle, "clock", "showSeconds"),
                     f(FieldKind.Whole(24, 128), "clock", "sizeSp"),
                     f(alignment, "clock", "alignment"),
+                    f(FieldKind.Whole(0, ThemeParser.MAX_TOP_SPACE_PERCENT), "clock", "topSpacePercent"),
                     f(toggle, "clock", "date", "visible"),
                     f(FieldKind.Text(SKELETON_MAX, ThemeParser.SKELETON), "clock", "date", "skeleton"),
                     f(FieldKind.Whole(12, 32), "clock", "date", "sizeSp"),

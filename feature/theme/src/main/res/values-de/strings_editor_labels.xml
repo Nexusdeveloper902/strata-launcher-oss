@@ -47,6 +47,7 @@
     <string name="editor_field_clock_hour_format">Stundenformat</string>
     <string name="editor_field_clock_show_seconds">Sekunden</string>
     <string name="editor_field_clock_size_sp">Uhrgröße</string>
+    <string name="editor_field_clock_top_space">Abstand über der Uhr (%)</string>
     <string name="editor_field_clock_alignment">Ausrichtung der Uhr</string>
     <string name="editor_field_clock_date_visible">Datum zeigen</string>
     <string name="editor_field_clock_date_skeleton">Datumsformat</string>
@@ -103,6 +104,8 @@
     <string name="editor_opt_numeric_stacked">Gestapelte Ziffern</string>
     <string name="editor_opt_words">Wörter</string>
     <string name="editor_opt_analog_minimal">Zwei Zeiger</string>
+    <string name="editor_opt_segmented">Segmentanzeige</string>
+    <string name="editor_opt_countdown_board">Countdown-Tafel</string>
     <string name="editor_opt_h12">12 Stunden</string>
     <string name="editor_opt_h24">24 Stunden</string>
     <string name="editor_opt_start">Anfang</string>
