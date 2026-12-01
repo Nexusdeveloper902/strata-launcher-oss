@@ -43,11 +43,39 @@ dump_emulator_diagnostics() {
   echo "::endgroup::"
 }
 
+# Removes what a failed SDK download or install leaves behind, so that the retry installs afresh.
+clean_partial_sdk_state() {
+  local sdk image
+  sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+  # A truncated system-image download (run 41670711767: "Archive is not a ZIP archive") must not be reused.
+  rm -rf "$sdk/.temp" "$sdk/.downloadIntermediates" 2>/dev/null || true
+  # A failed emulator-package install (nightly 46557010297, API 28: "Error reading Zip content" for the emulator zip;
+  # flake hunt run 44190179756, API 26) can leave $sdk/emulator without its binary or its package.xml, or AGP may
+  # report the install failed over an old copy. Remove it so AGP installs it afresh.
+  if [ -d "$sdk/emulator" ] && { grep -qE '"Install Android Emulator[^"]*" failed' "$log" \
+      || [ ! -x "$sdk/emulator/emulator" ] || [ ! -f "$sdk/emulator/package.xml" ]; }; then
+    echo "::warning::removing the partial emulator package at $sdk/emulator before the retry"
+    rm -rf "$sdk/emulator"
+  fi
+  # A system image whose install stopped half-way has no package.xml.
+  find "$sdk/system-images" -mindepth 3 -maxdepth 3 -type d 2>/dev/null | while read -r image; do
+    if [ ! -f "$image/package.xml" ]; then
+      echo "::warning::removing the partial system image at $image before the retry"
+      rm -rf "$image"
+    fi
+  done
+  # The first attempt stored its configuration, including the SDK components it failed to install, in the
+  # configuration cache. Reused, the retry failed at once with "Cannot query the value of this property because it has
+  # no value available" and never installed again (nightly 46557010297). The retry runs without it.
+  rm -rf .gradle/configuration-cache 2>/dev/null || true
+}
+
 attempt=1
+retry_args=()
 while true; do
   echo "::group::GMD ${task} attempt ${attempt}"
   touch "$stamp"
-  ./gradlew "${task_path}" --no-daemon --stacktrace \
+  ./gradlew "${task_path}" --no-daemon --stacktrace "${retry_args[@]}" \
     -Pstrata.strictModeDeath=true \
     -Pandroid.testoptions.manageddevices.emulator.gpu=swiftshader_indirect \
     -Pandroid.experimental.testOptions.managedDevices.emulator.showKernelLogging=true \
@@ -84,16 +112,8 @@ while true; do
     echo "::warning::${task}: infrastructure failure detected, retrying once"
     attempt=$((attempt + 1))
     ./gradlew --stop >/dev/null 2>&1 || true
-    # A truncated system-image download (run 41670711767: "Archive is not a ZIP archive") must not be reused.
-    sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
-    rm -rf "$sdk/.temp" "$sdk/.downloadIntermediates" 2>/dev/null || true
-    # A failed emulator-package install leaves $sdk/emulator without its binary; the retry then failed with "Cannot
-    # query the value of this property" instead of installing again (flake hunt run 44190179756, API 26). Remove it so
-    # AGP installs it afresh.
-    if [ -d "$sdk/emulator" ] && [ ! -x "$sdk/emulator/emulator" ]; then
-      echo "::warning::removing the half-installed emulator package at $sdk/emulator before the retry"
-      rm -rf "$sdk/emulator"
-    fi
+    clean_partial_sdk_state
+    retry_args=(--no-configuration-cache)
     continue
   fi
   echo "::error::${task}: failed for a reason that is not a known infrastructure failure"
