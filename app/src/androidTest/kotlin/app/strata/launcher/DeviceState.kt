@@ -472,8 +472,10 @@ private fun makeStrataDefaultHome(component: String) {
  * time. An event that reaches it after the deadline but before that is dropped ("Dropped event because of pending
  * overdue app switch"), and injecting it fails: nightly 46411230681, API 31, tGest10's swipe 580 ms after the Home
  * key on a busy emulator. Call after a Home key, before injecting input. Reads `dumpsys input` ("AppSwitch: …").
+ * Android 15 removed the app-switch deadline from InputDispatcher, with its dump line: nothing to wait for there.
  */
 fun awaitNoPendingAppSwitch() {
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM) return
     check(pollUntil(DEVICE_TIMEOUT_MS) { appSwitchState() == APP_SWITCH_IDLE }) {
         "InputDispatcher still has an app switch pending after $DEVICE_TIMEOUT_MS ms: ${appSwitchState()}"
     }
