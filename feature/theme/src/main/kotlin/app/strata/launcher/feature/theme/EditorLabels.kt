@@ -56,6 +56,7 @@ internal object EditorLabels {
             "clock.hourFormat" -> R.string.editor_field_clock_hour_format
             "clock.showSeconds" -> R.string.editor_field_clock_show_seconds
             "clock.sizeSp" -> R.string.editor_field_clock_size_sp
+            "clock.topSpacePercent" -> R.string.editor_field_clock_top_space
             "clock.alignment" -> R.string.editor_field_clock_alignment
             "clock.date.visible" -> R.string.editor_field_clock_date_visible
             "clock.date.skeleton" -> R.string.editor_field_clock_date_skeleton

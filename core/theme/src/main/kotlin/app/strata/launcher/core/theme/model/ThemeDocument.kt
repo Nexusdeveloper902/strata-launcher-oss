@@ -296,6 +296,8 @@ data class ClockSpec(
     val showSeconds: Boolean = false,
     val sizeSp: Int = 56,
     val alignment: Alignment = Alignment.START,
+    /** Extra space above the clock, percent of the home column's height (THEME_SYSTEM §4.7, FR-THEME-38). */
+    val topSpacePercent: Int = 0,
     val date: DateSpec = DateSpec(),
 )
 

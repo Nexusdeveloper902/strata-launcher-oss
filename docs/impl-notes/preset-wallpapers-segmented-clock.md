@@ -20,6 +20,11 @@ Owner request 2026-11-25. Both are generic engine features (Proposed); the publi
   `accent` lamp. The time is spoken as before. Centring follows T-THEME-56 (T-THEME-59). The editor preview and labels
   (en, de) know both values. Added to schema 1.0 before the v1 release; `schemaMinor` stays 0.
 
+## Clock top space (FR-THEME-38, THEME_SYSTEM §4.7)
+`clock.topSpacePercent` (0–25, default 0) adds space above the clock block: that share of the height the home column
+offers the header, capped at half of what is left below the header (`Modifier.headerTopSpace`), so favourites and the
+pill keep room at large fonts and on short screens. Schema, parser, writer, resolver and editor know it (T-THEME-62).
+
 ## Tests
 `SevenSegmentTest`, `SegmentedClockTest` (16 cases), `ThemeAssetLogicTest`, `PresetWallpaperTest`,
 `PresetWallpaperPickerTest`; `BoardClockLargeTextTest`, `SegmentTextTest`; `tools/mirror/test-sync.sh` covers the second overlay, binary blobs

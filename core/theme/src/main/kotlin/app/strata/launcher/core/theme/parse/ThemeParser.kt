@@ -492,6 +492,7 @@ class ThemeParser(
                     showSeconds = g.bool("showSeconds", d.showSeconds),
                     sizeSp = g.int("sizeSp", 24, 128, d.sizeSp),
                     alignment = g.enum("alignment", d.alignment),
+                    topSpacePercent = g.int("topSpacePercent", 0, MAX_TOP_SPACE_PERCENT, d.topSpacePercent),
                     date = dateSpec,
                 )
             g.finish(CLOCK)
@@ -804,7 +805,20 @@ class ThemeParser(
                 "labelsVisible",
             )
         val PACK = linkedSetOf("package", "displayName", "fallback")
-        val CLOCK = linkedSetOf("visible", "style", "hourFormat", "showSeconds", "sizeSp", "alignment", "date")
+        val CLOCK =
+            linkedSetOf(
+                "visible",
+                "style",
+                "hourFormat",
+                "showSeconds",
+                "sizeSp",
+                "alignment",
+                "topSpacePercent",
+                "date",
+            )
+
+        /** `clock.topSpacePercent` upper bound (§4.7). */
+        const val MAX_TOP_SPACE_PERCENT = 25
         val DATE = linkedSetOf("visible", "skeleton", "sizeSp")
         val FAVORITES =
             linkedSetOf("textScale", "alignment", "verticalPosition", "showIcons", "showLabels", "spacingDp")

@@ -201,6 +201,7 @@ Sources: `spec/PRODUCT_SPEC.md` §4–§5, `spec/THEME_SYSTEM.md` §15, `spec/AR
 | FR-THEME-34 | — | Wallpaper image applied only after user confirmation | Proposed | — | :core:theme, :core:json, :core:data, :feature:theme (area); cited ARCH §13 | THEME_SYSTEM §15.1 | T-THEME-42, T-CI-01, T-THEME-61 | M5 |
 | FR-THEME-36 | — | Preset wallpaper sets offered through a picker | Proposed (owner request 2026-11-25) | — | :core:theme, :core:json, :core:data, :feature:theme (area); not cited in ARCH | THEME_SYSTEM §15.1 | T-THEME-60, T-THEME-61 | v1.x |
 | FR-THEME-37 | — | Segmented and countdown-board clock styles | Proposed (owner request 2026-11-25) | — | :core:theme, :core:json, :core:data, :feature:theme (area); not cited in ARCH | THEME_SYSTEM §15.1 | T-THEME-58, T-THEME-59 | v1.x |
+| FR-THEME-38 | — | Clock top space as a share of the home column | Proposed (owner request 2026-12-01) | — | :core:theme, :core:json, :core:data, :feature:theme (area); not cited in ARCH | THEME_SYSTEM §15.1 | T-THEME-62 | v1.x |
 | FR-THEME-35 | — | Strata glyph set and icon source precedence | Proposed (D-014, owner request; order revised 2026-11-14, see docs/impl-notes/icon-source-order.md) | D-014 | :core:theme, :core:json, :core:data, :feature:theme (area); cited ARCH §9.1 | THEME_SYSTEM §15.1 | T-SET-10^, T-THEME-54^, T-THEME-55^ | M8 |
 
 ## NFR-PERF (PRODUCT_SPEC §5)
@@ -281,11 +282,11 @@ Sources: `spec/PRODUCT_SPEC.md` §4–§5, `spec/THEME_SYSTEM.md` §15, `spec/AR
 ## Validation report
 
 ### Counts
-- Requirements: **160** (120 FR, 40 NFR). PRODUCT_SPEC: 111 (83 FR, 28 NFR). THEME_SYSTEM: 49 (37 FR, 12 NFR).
-- Priority as written: P0: 68, P0 (marker P1): 1, P1: 27, P1 (web P2): 1, P2: 14, —: 49.
-- Requirements with at least one test: 149; without: 11.
-- Requirements with a roadmap milestone: 156; without: 4.
-- Distinct evidence IDs cited (after range expansion): 100; test cases found: 297; §22 rows: 148.
+- Requirements: **161** (121 FR, 40 NFR). PRODUCT_SPEC: 111 (83 FR, 28 NFR). THEME_SYSTEM: 50 (38 FR, 12 NFR).
+- Priority as written: P0: 68, P0 (marker P1): 1, P1: 27, P1 (web P2): 1, P2: 14, —: 50.
+- Requirements with at least one test: 150; without: 11.
+- Requirements with a roadmap milestone: 157; without: 4.
+- Distinct evidence IDs cited (after range expansion): 100; test cases found: 298; §22 rows: 149.
 
 ### P0/P1 requirements lacking tests
 - None.
@@ -317,6 +318,6 @@ Sources: `spec/PRODUCT_SPEC.md` §4–§5, `spec/THEME_SYSTEM.md` §15, `spec/AR
 
 ### Other observations
 - IDs cited in ARCHITECTURE.md that do not exist as requirements: None.
-- Requirements never cited in ARCHITECTURE.md (component is area-derived only): 90 of 160.
-- THEME_SYSTEM §15 has no priority and no release column: all 49 THEME rows show `—` for Pri. PRODUCT_SPEC §4.9 declares the theme area P0 / v1 as a block; this is not repeated per row.
+- Requirements never cited in ARCHITECTURE.md (component is area-derived only): 91 of 161.
+- THEME_SYSTEM §15 has no priority and no release column: all 50 THEME rows show `—` for Pri. PRODUCT_SPEC §4.9 declares the theme area P0 / v1 as a block; this is not repeated per row.
 - PRODUCT_SPEC §5 NFR rows have no per-row evidence or label; they inherit “Proposed” from the §5 intro. Several NFRs cite platform constraints informally (for example DOC-052, SEC-006).
