@@ -35,6 +35,7 @@ import androidx.test.uiautomator.Until
 import app.strata.launcher.DEVICE_TIMEOUT_MS
 import app.strata.launcher.DeviceStateRule
 import app.strata.launcher.appGraph
+import app.strata.launcher.awaitNoPendingAppSwitch
 import app.strata.launcher.awaitWindowFocus
 import app.strata.launcher.bringHomeToFront
 import app.strata.launcher.closeSystemErrorDialog
@@ -475,6 +476,8 @@ class HomeDeviceTest {
         // Let the arrival finish: the Home intent and the resume are handled on the main thread, then composed.
         instrumentation.waitForIdleSync()
         compose.waitForIdle()
+        // Input injected while the Home key's app switch is still pending is dropped (awaitNoPendingAppSwitch).
+        awaitNoPendingAppSwitch()
         return home
     }
 
