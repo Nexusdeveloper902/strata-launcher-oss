@@ -56,6 +56,7 @@ internal object EditorLabels {
             "clock.hourFormat" -> R.string.editor_field_clock_hour_format
             "clock.showSeconds" -> R.string.editor_field_clock_show_seconds
             "clock.sizeSp" -> R.string.editor_field_clock_size_sp
+            "clock.topSpacePercent" -> R.string.editor_field_clock_top_space
             "clock.alignment" -> R.string.editor_field_clock_alignment
             "clock.date.visible" -> R.string.editor_field_clock_date_visible
             "clock.date.skeleton" -> R.string.editor_field_clock_date_skeleton
@@ -122,6 +123,8 @@ internal object EditorLabels {
             "numericStacked" -> R.string.editor_opt_numeric_stacked
             "words" -> R.string.editor_opt_words
             "analogMinimal" -> R.string.editor_opt_analog_minimal
+            "segmented" -> R.string.editor_opt_segmented
+            "countdownBoard" -> R.string.editor_opt_countdown_board
             "h12" -> R.string.editor_opt_h12
             "h24" -> R.string.editor_opt_h24
             "start" -> R.string.editor_opt_start

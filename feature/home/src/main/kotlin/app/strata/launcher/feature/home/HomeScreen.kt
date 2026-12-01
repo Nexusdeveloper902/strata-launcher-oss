@@ -626,7 +626,9 @@ fun HomeScreen(
             if (landscape) {
                 // VISUAL_SPEC §8.1: header start 40 %, favourites and pill end 60 %.
                 Row(modifier = Modifier.fillMaxSize()) {
-                    Box(modifier = Modifier.weight(HEADER_WEIGHT).fillMaxHeight()) { header(Modifier) }
+                    Box(modifier = Modifier.weight(HEADER_WEIGHT).fillMaxHeight()) {
+                        header(Modifier.headerTopSpace(theme.clock.topSpacePercent))
+                    }
                     Column(modifier = Modifier.weight(1f - HEADER_WEIGHT).fillMaxHeight()) {
                         if (theme.search.position == SearchPosition.TOP) pill()
                         FavoritesRegion(state, onAction, appActions, favoritesScroll, Modifier.weight(1f))
@@ -634,7 +636,7 @@ fun HomeScreen(
                     }
                 }
             } else {
-                header(Modifier)
+                header(Modifier.headerTopSpace(theme.clock.topSpacePercent))
                 if (theme.search.position == SearchPosition.TOP) pill()
                 FavoritesRegion(state, onAction, appActions, favoritesScroll, Modifier.weight(1f), favoritesSides)
                 if (theme.search.position == SearchPosition.BOTTOM) pill()
@@ -1063,6 +1065,31 @@ private fun IconNoticeCard(
 private val INDEX_RESERVE = 48.dp
 private val INDEX_BOTTOM_GAP = 24.dp
 private val HEADER_TOP = 24.dp
+
+/**
+ * `clock.topSpacePercent` (THEME_SYSTEM §4.7, FR-THEME-38): extra space above the header, [percent] of the height the
+ * column offers the header, but never more than half of what is left below the header, so the favourites (which
+ * scroll when crowded) and the pill always keep at least that half (large fonts, short screens, landscape).
+ */
+internal fun Modifier.headerTopSpace(percent: Int): Modifier =
+    if (percent <= 0) {
+        this
+    } else {
+        layout { measurable, constraints ->
+            val placeable = measurable.measure(constraints.copy(minHeight = 0))
+            val extra =
+                if (!constraints.hasBoundedHeight) {
+                    0
+                } else {
+                    minOf(constraints.maxHeight * percent / PERCENT, (constraints.maxHeight - placeable.height) / 2)
+                        .coerceAtLeast(0)
+                }
+            val height = (placeable.height + extra).coerceIn(constraints.minHeight, constraints.maxHeight)
+            layout(placeable.width, height) { placeable.place(0, extra) }
+        }
+    }
+
+private const val PERCENT = 100
 private val FLEX_MIN = 16.dp
 private val PILL_BOTTOM = 12.dp
 private val MEDIUM_WIDTH = 600.dp

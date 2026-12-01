@@ -203,6 +203,7 @@ object ThemeResolver {
                         c.date.visible,
                         c.date.skeleton,
                         c.date.sizeSp,
+                        c.topSpacePercent,
                     ),
                 favorites =
                     ResolvedFavorites(

@@ -128,6 +128,7 @@ object ThemeEncoder {
             bool("showSeconds", c.showSeconds, dc.showSeconds)
             int("sizeSp", c.sizeSp, dc.sizeSp)
             enum("alignment", c.alignment, dc.alignment)
+            int("topSpacePercent", c.topSpacePercent, dc.topSpacePercent)
             group("date") {
                 bool("visible", c.date.visible, dc.date.visible)
                 if (c.date.skeleton != dc.date.skeleton ||

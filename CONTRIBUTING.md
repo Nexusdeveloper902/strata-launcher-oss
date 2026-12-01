@@ -57,6 +57,16 @@ where Actions minutes are free.
     `python3 platform/icons/glyphs-private/tools/make_glyphs.py --check`, then review the sheet
     from `python3 tools/glyphs/contact_sheet.py OUT.png platform/icons/glyphs-private/res/drawable-nodpi`
     (needs `pip install cairosvg pillow`; review tooling only).
+- The private theme overlay `themes-private/` is removed from every commit too. It holds private built-in presets:
+  `presets/` (preset files and their wallpaper lists, THEME_SYSTEM §14.2), `images/` (the preset wallpapers,
+  `<sha256>.webp`), credits, `canaries.txt`, tools and an optional `preview/` renderer. When the directory exists,
+  `:core:data` adds its presets and images to `assets/themes/` (checked by `SyncThemeAssets`, T-THEME-60), the test
+  fixtures list its presets (`ThemeFixtures.OVERLAY_NAMES`) so the asset, contrast and per-preset tests cover them, and
+  `:app` compiles `preview/` into the unit tests. Without it (the mirror) the assets are the public samples alone.
+  The sync refuses any binary blob that was ever in an overlay (git's NUL test, whatever the name or extension), wherever
+  it appears in the filtered history, and requires every overlay binary to be a content-named preset image
+  (`themes-private/images/<sha256>.webp`). A re-encoded copy is a different blob; only the canaries (the image hashes)
+  catch it where a name or list carries the hash. The extra canary strings are matched ignoring case.
 - `tools/mirror/sync-public.sh <branch>...` (needs `pip install git-filter-repo`) filters and
   pushes branches, and always brings the mirror's `main` up to date too (a mirror PR's CI tests the
   branch merged into the *mirror's* `main`). The filter is deterministic, so syncs are
@@ -71,6 +81,16 @@ where Actions minutes are free.
     `STRATA_MIRROR_CANARIES`, merged over all synced branches;
   - a branch that has (or had) the overlay without a usable canary list, or an empty merged
     list, makes the sync refuse. The script always prints the number of canaries it checked.
+- **Commit messages on the private `main` must not name private content** (overlay presets, their names, sources or
+  packages): `main` is mirrored commit by commit, the canary scan then refuses the sync, and `main`'s history is never
+  rewritten. Write squash-merge messages with that in mind. If one slips through, the documented fix-up is a
+  **message override**: add `tools/mirror/message-overrides/<full commit id>` on a branch, holding the public
+  replacement message, then merge it and sync. The file is public, so it must not repeat the private words. The sync
+  reads overrides from the first synced branch only (always `main` for a real sync), and fails closed when a file is not
+  named by a full commit id, names a commit that is not on a synced branch, holds an empty replacement or one with a
+  canary, or was not applied. The message scan after filtering still runs. Only a commit that is not on the mirror yet
+  can be overridden: changing a published one would need a force-push. Check with
+  `tools/mirror/sync-public.sh --dry-run DIR <branch with the override> main` before merging.
 - `tools/mirror/test-sync.sh` proves these refusals on a scratch repository with invented
   package names (dry runs only); CI runs it in the static-gates job.
 - `tools/mirror/sync-public.sh --dry-run DIR <branch>...` filters and verifies the same way, then

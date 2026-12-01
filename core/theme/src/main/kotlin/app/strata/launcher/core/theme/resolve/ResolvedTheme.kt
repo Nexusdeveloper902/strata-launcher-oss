@@ -111,6 +111,8 @@ data class ResolvedClock(
     val dateVisible: Boolean,
     val dateSkeleton: String,
     val dateSizeSp: Int,
+    /** Extra space above the clock block, percent of the home column's height (capped on home, §4.7). */
+    val topSpacePercent: Int = 0,
 )
 
 data class ResolvedFavorites(
