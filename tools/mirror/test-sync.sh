@@ -92,6 +92,23 @@ echo "Secretpreset" >docs/late.txt
 git add -A && git commit -q -m "late leak"
 git checkout -q main
 
+# Commit-message overrides (tools/mirror/message-overrides/<sha>), read from the first synced branch.
+ov=tools/mirror/message-overrides
+leaked=$(git rev-parse leak-message)
+override() { # name base file message
+  git checkout -q -b "$1" "$2"
+  mkdir -p "$ov"
+  printf '%s\n' "$4" >"$ov/$3"
+  git add -A && git commit -q -m "override a message"
+  git checkout -q main
+}
+override msg-override leak-message "$leaked" "Mention a public module in the message"
+override msg-override-canary leak-message "$leaked" "Mention com.example.hiddenalpha again"
+override msg-override-unknown overlay 0123456789abcdef0123456789abcdef01234567 "No such commit"
+override msg-override-off-branch overlay "$(git rev-parse leak-text)" "A commit of another branch"
+override msg-override-short leak-message "$(git rev-parse --short leak-message)" "Abbreviated id"
+override msg-override-empty leak-message "$leaked" "   "
+
 expect() { # pass|refuse description branch... (run from the current directory)
   want="$1" what="$2"
   shift 2
@@ -124,6 +141,18 @@ expect refuse "index package in a public file" leak-text
 expect refuse "canary inside a binary file" leak-binary
 expect refuse "canary in a file name" leak-path
 expect refuse "canary in a commit message" leak-message
+expect pass "canary in a commit message, replaced by an override" msg-override
+replaced="$tmp/dry$n"
+if [ "$(git -C "$replaced" log -1 --format=%s HEAD~1)" != "Mention a public module in the message" ]; then
+  echo "FAIL the override did not replace the message: $(git -C "$replaced" log -1 --format=%s HEAD~1)"
+  fails=$((fails + 1))
+fi
+expect refuse "override from a branch that is not synced first" leak-message msg-override
+expect refuse "override whose replacement has a canary" msg-override-canary
+expect refuse "override for a commit that does not exist" msg-override-unknown
+expect refuse "override for a commit that is not on a synced branch" msg-override-off-branch
+expect refuse "override not named by a full commit id" msg-override-short
+expect refuse "override with an empty replacement" msg-override-empty
 expect refuse "canary file with only comments" comments-only
 expect refuse "theme canary in a public file" leak-theme-text
 expect refuse "preset image copied outside the overlay" leak-theme-image

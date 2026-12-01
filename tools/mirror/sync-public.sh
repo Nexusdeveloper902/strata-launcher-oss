@@ -33,6 +33,15 @@
 #   that overlay (index.txt or canaries.txt), and the merged list must not be empty;
 #   otherwise the sync refuses to run.
 #
+# Commit-message overrides (the reviewed fix-up for a private-main commit message that names private content, which
+# the canary scan refuses and which cannot be rewritten on the private main): tools/mirror/message-overrides/<sha>
+# holds the replacement message, for the mirror only, of the private commit <sha> (its full id). They are read from
+# the FIRST synced branch only, which for a real sync is always main, so a private commit always maps to the same
+# public commit; a dry run takes them from the first branch it names. Fails closed: a file name that is not a full
+# commit id, an override for a commit that is not on a synced branch, an empty replacement, a replacement with a
+# canary, or an override the filter never applied is an error. The post-filter canary scan of messages still runs.
+# Only a commit that is not on the mirror yet can be overridden: changing a published one would need a force-push.
+#
 # The private repository stays the source of truth. Pull requests are opened on
 # the public repository only to run CI there (Actions minutes are free for public
 # repositories); merges happen on the private repository, then main is synced.
@@ -43,6 +52,8 @@ STRIP="research/APK_ANALYSIS.md research/PUBLIC_BEHAVIOR.md research/EVIDENCE.md
 # Directories removed from every commit (every path below them): the private overlays.
 OVERLAYS="platform/icons/glyphs-private themes-private"
 STRIP_DIRS="$OVERLAYS"
+# Replacement commit messages for the mirror, read from the first synced branch (see above).
+OVERRIDES=tools/mirror/message-overrides
 # Reviewed allowlist: overlay index packages that legitimately appear in public files
 # (a platform app the device tests and gates refer to, and a build-tool group id).
 ALLOW="com.android.settings com.pinterest"
@@ -185,11 +196,49 @@ while IFS="$(printf '\t')" read -r oid path; do
 done <"$changes"
 sort -u -o "$media" "$media"
 
+# Commit-message overrides, from the first synced branch's tree (see the header).
+overrides="$work/overrides"
+mkdir "$overrides"
+: >"$work/overrides-applied"
+first="refs/heads/$1"
+if git cat-file -e "$first:$OVERRIDES" 2>/dev/null; then
+  git ls-tree --name-only "$first:$OVERRIDES" >"$work/override-names"
+  while read -r sha; do
+    printf '%s\n' "$sha" | grep -qxE '[0-9a-f]{40}' || die "$OVERRIDES/$sha is not named by a full commit id"
+    git cat-file -e "$sha^{commit}" 2>/dev/null || die "$OVERRIDES/$sha: no such commit on the synced branches"
+    on_branch=""
+    for b in "$@"; do
+      if git merge-base --is-ancestor "$sha" "refs/heads/$b"; then on_branch=1; fi
+    done
+    [ -n "$on_branch" ] || die "$OVERRIDES/$sha: no such commit on the synced branches"
+    git show "$first:$OVERRIDES/$sha" >"$overrides/$sha"
+    grep -q '[^[:space:]]' "$overrides/$sha" || die "$OVERRIDES/$sha: the replacement message is empty"
+  done <"$work/override-names"
+fi
+n_overrides=$(find "$overrides" -type f | wc -l)
+
 args=""
 for p in $STRIP; do args="$args --path $p"; done
 for d in $STRIP_DIRS; do args="$args --path $d/"; done
+# Replaces the message of each overridden commit (keyed by its original id) and records which ones it replaced.
+# shellcheck disable=SC2016
+callback='
+import os
+path = os.path.join(os.environb[b"STRATA_OVERRIDES"], commit.original_id)
+if os.path.isfile(path):
+    with open(path, "rb") as f:
+        commit.message = f.read().rstrip(b"\n") + b"\n"
+    with open(os.environb[b"STRATA_OVERRIDES_APPLIED"], "ab") as f:
+        f.write(commit.original_id + b"\n")
+'
 # shellcheck disable=SC2086
-git filter-repo --force --invert-paths $args --refs $(printf 'refs/heads/%s ' "$@") >/dev/null
+STRATA_OVERRIDES="$overrides" STRATA_OVERRIDES_APPLIED="$work/overrides-applied" \
+  git filter-repo --force --invert-paths $args --commit-callback "$callback" --refs $(printf 'refs/heads/%s ' "$@") \
+  >/dev/null
+for f in "$overrides"/*; do
+  [ -f "$f" ] || continue
+  grep -qxF "${f##*/}" "$work/overrides-applied" || die "$OVERRIDES/${f##*/} was not applied by the filter"
+done
 
 # Matches the canaries against a file: 0 = clean, anything else aborts.
 scan_file() {
@@ -204,6 +253,11 @@ scan_file() {
   done
   return 0
 }
+
+for f in "$overrides"/*; do
+  [ -f "$f" ] || continue
+  scan_file "$f" || die "$OVERRIDES/${f##*/}: the replacement message contains a canary string"
+done
 
 paths="$work/paths"
 git log --format= --name-only --no-renames "$@" -- >"$paths"
@@ -244,7 +298,8 @@ for list in "$pkgs" "$extra"; do
 done
 
 echo "sync-public: verified: no stripped path, none of $(wc -l <"$media") overlay binaries, and none of $n canaries" \
-  "($n_pkgs packages, $n_extra strings) in paths, file contents (binary included), messages, identities or ref names" >&2
+  "($n_pkgs packages, $n_extra strings) in paths, file contents (binary included), messages, identities or ref names;" \
+  "$n_overrides commit message(s) replaced from $OVERRIDES" >&2
 
 if [ -n "$dry_run" ]; then
   git clone -q "$work/repo" "$dry_run"

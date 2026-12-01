@@ -1,0 +1,6 @@
+Themes: preset wallpaper sets, segmented/countdown-board clocks, clock top space (#51)
+
+Public: FR-THEME-36 preset wallpaper sets with picker and 'Set wallpaper…'; FR-THEME-37 segmented and countdownBoard clock styles; FR-THEME-38 clock.topSpacePercent. Mirror gate hardened (all overlay binaries matched by hash, case-insensitive canaries). The private theme overlay, which the mirror strips, gained a preset of the owner's.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_011wNaERGFVBLRpoE6d41pKW
