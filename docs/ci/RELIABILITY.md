@@ -24,7 +24,7 @@ What made CI untrustworthy in November 2026, what changed, and how to read a red
    | `Unable to start Android emulator`, `Failed to start emulator`, `did not boot`, `device offline`, `Unable to find device serial` | Emulator start or adb lost |
    | `Archive is not a ZIP archive`, `Failed to install the following SDK components`, `System image … download` | Truncated SDK or system-image download |
    | `INSTALL_FAILED_INSUFFICIENT_STORAGE` | Runner disk |
-| `Failed to install the following SDK components: emulator` | Emulator package download failed; `run-gmd.sh` removes the half-installed package before its retry |
+| `Failed to install the following SDK components: emulator` (e.g. "Error reading Zip content", nightly 46557010297, API 28) | Emulator package download failed. Before its retry `run-gmd.sh` removes the partial emulator package (install reported failed, or no binary or `package.xml`), any system image without `package.xml`, and the SDK's `.temp`/`.downloadIntermediates`. The retry runs with `--no-configuration-cache`, with the stored entries deleted: reusing the first attempt's cache failed at once with "Cannot query the value of this property because it has no value available" and never installed again. Checked with a stub `gradlew` replaying that sequence: the old script fails, the new one installs afresh; a failing test is still not retried. |
    | `Precondition: Strata is not the default home after 30000 ms` | The system did not answer `set-home-activity` for 30 s (stalled emulator) |
 
    Note: `emulator-5554: connection terminated: read failed` in the "emulator diagnostics" group is **not** a sign that

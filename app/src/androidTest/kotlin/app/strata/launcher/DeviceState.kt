@@ -466,6 +466,27 @@ private fun makeStrataDefaultHome(component: String) {
     )
 }
 
+/**
+ * Waits until InputDispatcher has no app switch pending. After a Home key it sets a 500 ms deadline (the key's time +
+ * 500 ms) and clears it only from its own loop once the deadline has passed, even when the Home key was handled in
+ * time. An event that reaches it after the deadline but before that is dropped ("Dropped event because of pending
+ * overdue app switch"), and injecting it fails: nightly 46411230681, API 31, tGest10's swipe 580 ms after the Home
+ * key on a busy emulator. Call after a Home key, before injecting input. Reads `dumpsys input` ("AppSwitch: …").
+ * Android 15 removed the app-switch deadline from InputDispatcher, with its dump line: nothing to wait for there.
+ */
+fun awaitNoPendingAppSwitch() {
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM) return
+    check(pollUntil(DEVICE_TIMEOUT_MS) { appSwitchState() == APP_SWITCH_IDLE }) {
+        "InputDispatcher still has an app switch pending after $DEVICE_TIMEOUT_MS ms: ${appSwitchState()}"
+    }
+}
+
+private fun appSwitchState(): String =
+    shell("dumpsys input").lineSequence().map(String::trim).firstOrNull { it.startsWith("AppSwitch:") }
+        ?: "no AppSwitch line in `dumpsys input`"
+
+private const val APP_SWITCH_IDLE = "AppSwitch: not pending"
+
 /** Polls [condition] off the main thread every [POLL_MS] until it holds or [timeoutMillis] pass; returns the last result. */
 fun pollUntil(
     timeoutMillis: Long,
@@ -602,7 +623,9 @@ fun injectSwipe(
         if (wait > 0) SystemClock.sleep(wait)
         val e = event(action, time, y)
         try {
-            check(automation.injectInputEvent(e, true)) { "swipe: injecting action $action failed" }
+            check(automation.injectInputEvent(e, true)) {
+                "swipe: injecting action $action failed. ${appSwitchState()}. ${focusReport()}"
+            }
         } finally {
             e.recycle()
         }
